@@ -10,9 +10,15 @@ export default function NavBar() {
     navigate('/');
   }
 
+  const homePath = !token
+    ? '/'
+    : role === 'doctor'
+    ? '/doctor'
+    : '/my-appointments';
+
   return (
     <nav className="navbar">
-      <Link to={token ? '/my-appointments' : '/'} className="navbar-brand">
+      <Link to={homePath} className="navbar-brand">
         MediSlot
       </Link>
 
@@ -21,9 +27,14 @@ export default function NavBar() {
           <Link to="/">Login</Link>
         ) : (
           <>
-            <Link to="/book">Book Appointment</Link>
-            <Link to="/my-appointments">My Appointments</Link>
-            {role === 'doctor' && <Link to="/doctor">Doctor Panel</Link>}
+            {role === 'doctor' ? (
+              <Link to="/doctor">Doctor Panel</Link>
+            ) : (
+              <>
+                <Link to="/book">Book Appointment</Link>
+                <Link to="/my-appointments">My Appointments</Link>
+              </>
+            )}
             <span className="muted">
               {user?.name} ({role})
             </span>

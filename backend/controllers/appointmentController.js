@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 const Appointment = require('../models/Appointment');
 const Doctor = require('../models/Doctor');
+const User = require('../models/User');
 const appointmentEvents = require('../events/appointmentEvents');
 const { STATUS_TRANSITION_ORDER } = require('../utils/constants');
 
@@ -89,6 +90,48 @@ async function getMyAppointments(req, res, next) {
 
     return res.status(200).json({
       success: true,
+      appointments,
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+/**
+ * GET /api/v1/appointments/doctor
+ * Lists appointments assigned to the logged-in doctor account.
+ */
+async function getDoctorAppointments(req, res, next) {
+  try {
+    const user = await User.findById(req.user.id).lean();
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: 'Doctor user account not found.',
+      });
+    }
+
+    let doctor = null;
+    if (user.doctorId) {
+      doctor = await Doctor.findById(user.doctorId).lean();
+    }
+    if (!doctor) {
+      doctor = await Doctor.findOne({ name: user.name }).lean();
+    }
+    if (!doctor) {
+      return res.status(404).json({
+        success: false,
+        message: 'No linked doctor profile found for this account.',
+      });
+    }
+
+    const appointments = await Appointment.find({ doctorId: doctor._id })
+      .sort({ date: 1, timeSlot: 1 })
+      .populate('patientId', 'name phone email');
+
+    return res.status(200).json({
+      success: true,
+      doctor,
       appointments,
     });
   } catch (err) {
@@ -188,6 +231,7 @@ async function updateAppointmentStatus(req, res, next) {
 
     appointment.status = nextStatus;
     await appointment.save();
+    await appointment.populate('patientId', 'name phone email');
 
     return res.status(200).json({
       success: true,
@@ -201,6 +245,7 @@ async function updateAppointmentStatus(req, res, next) {
 module.exports = {
   bookAppointment,
   getMyAppointments,
+  getDoctorAppointments,
   cancelAppointment,
   updateAppointmentStatus,
 };

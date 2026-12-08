@@ -45,6 +45,7 @@ async function register(req, res, next) {
         email: user.email,
         phone: user.phone,
         role: user.role,
+        doctorId: user.doctorId || null,
       },
     });
   } catch (err) {
@@ -101,6 +102,7 @@ async function login(req, res, next) {
         email: user.email,
         phone: user.phone,
         role: user.role,
+        doctorId: user.doctorId || null,
       },
     });
   } catch (err) {
